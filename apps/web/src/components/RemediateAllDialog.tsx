@@ -39,7 +39,7 @@ export function RemediateAllDialog({ pictures, links, aiAvailable, manualOnly, n
             AI will <strong>{parts.join(' and ')}</strong>, applying the changes without asking you about each one.
           </p>
           <ul className="plain-list">
-            {pictures ? <li>Each picture and its slide text is sent to Cloudflare’s Workers AI service.</li> : null}
+            {pictures ? <li>Each picture, its slide text and its current description are sent to Cloudflare’s Workers AI service. Web addresses in that text are sent without login details, query strings or fragments.</li> : null}
             {links ? <li>For each link, its sentence, the slide title and its web address (without query strings) are sent; addresses are never visited. Bare web addresses are replaced with descriptive words.</li> : null}
             <li>The presentation file, notes and file names are not sent.</li>
           </ul>

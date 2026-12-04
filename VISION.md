@@ -58,6 +58,7 @@ the browser, in a Web Worker. The deck itself is never uploaded.
   with `AI_ENABLED` set to `"false"` and a mock model for development. When an operator
   turns it on, the user must still consent per deck. For a picture, the tool sends a
   resized copy of the image, the slide title, nearby slide text and any existing alt text.
+  Web addresses in that text are sent without userinfo, query string or fragment.
   When describing one picture, the user can edit that text first. Remediate All sends the
   default text without asking for each picture. For a link, it sends the slide title, the
   sentence, the current link text and the address without its query string or fragment.
