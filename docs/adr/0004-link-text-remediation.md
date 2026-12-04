@@ -25,8 +25,18 @@ chose **option A: replace the address**, so the address is no longer visible on 
   destination reduced to scheme + host + path (query strings and fragments are dropped
   in the browser and again at the gateway). Any address inside the slide title, sentence
   or link text, such as the visible text of a bare-address link, is rebuilt the same way
-  (`stripAddressQueries`): scheme + host + path, with no userinfo, query or fragment,
-  including bare `host:port`, IP and `localhost` addresses. An address that cannot be
+  (`stripAddressQueries`): scheme + host + path, with no userinfo, query or fragment.
+  This covers any `scheme://`, bare `host:port`, IP and `localhost` addresses, dotless
+  hosts with a port (`intranet:8080/p`), bracketed IPv6 (`[2001:db8::1]:8080/p`) and
+  `user:password@host` with or without a path. One exception: a plain email address
+  (`jane@example.edu`, also after `mailto:`) keeps its mailbox, because it names a
+  contact rather than carrying credentials; only its query is dropped. A text such as
+  `Email:jane@example.edu`, with no space after the colon, reads as `user:password@host`
+  and loses the mailbox (fail closed). A trailing `?` or `#` followed only by sentence
+  punctuation, such as the end of a question, is kept; any other query or fragment,
+  even one with no letters or digits, is dropped. Inside a query, text after a `]]`
+  link marker is kept only if it is sentence punctuation or an `http(s)`/`ftp` address
+  (itself stripped). An address that cannot be
   parsed is masked, not sent raw. This runs in the browser and again at the gateway.
   This changes only the request, never the deck. The destination is never fetched.
 - **Output rules** (shared `LinkSuggestionSchema`, used by the gateway and the export
