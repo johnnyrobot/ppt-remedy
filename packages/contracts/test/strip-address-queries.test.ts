@@ -40,3 +40,31 @@ describe('stripAddressQueries (issue #10)', () => {
     expect(stripAddressQueries(input)).toBe(input);
   });
 });
+
+/**
+ * Issue #12: follow-ups to #10. Dotless host:port, userinfo without a scheme or with
+ * another scheme, and bare bracketed IPv6 must not reach the model with their secrets.
+ */
+describe('stripAddressQueries (issue #12)', () => {
+  it.each([
+    // 1. Dotless host with a port.
+    ['intranet:8080/p?session=SECRET', 'intranet:8080/p'],
+    // 2. Userinfo without a scheme, and with a scheme other than http(s)/ftp.
+    ['user:PASSWORD@host.example/p?x=1', 'host.example/p'],
+    ['sftp://user:PASSWORD@host.example/p', 'sftp://host.example/p'],
+    // 3. Bare IPv6 with a port.
+    ['[2001:db8::1]:8080/p?session=SECRET', '[2001:db8::1]:8080/p'],
+  ])('%s → %s', (input, expected) => {
+    const out = stripAddressQueries(input);
+    expect(out).not.toMatch(SECRET);
+    expect(out).toBe(expected);
+  });
+
+  it.each([
+    'Email jane.doe@example.edu for help.',
+    'Did you write to jane.doe@example.edu?',
+    'Class starts at 10:30 and ends at 11:45.',
+  ])('leaves %s unchanged', (input) => {
+    expect(stripAddressQueries(input)).toBe(input);
+  });
+});

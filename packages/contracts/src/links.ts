@@ -32,6 +32,11 @@ export function looksLikeUrl(text: string): boolean {
   return RAW_URL.test(t) || DOMAIN_LIKE.test(t);
 }
 
+/** Host (with port) + path of a parsed URL: never userinfo, query or fragment. */
+function hostAndPath(u: URL): string {
+  return `${u.host}${u.pathname === '/' ? '' : u.pathname}`;
+}
+
 /**
  * Reduce a destination to scheme + host + path before it leaves the browser: query
  * strings and fragments often carry tokens or personal data. Non-web schemes → undefined.
@@ -40,8 +45,7 @@ export function sanitizeLinkDestination(target: string): string | undefined {
   try {
     const u = new URL(target);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return undefined;
-    const path = u.pathname === '/' ? '' : u.pathname;
-    const out = `${u.protocol}//${u.host}${path}`;
+    const out = `${u.protocol}//${hostAndPath(u)}`;
     return codePointLength(out) <= LIMITS.linkDestinationCodePoints ? out : `${u.protocol}//${u.host}`;
   } catch {
     return undefined;
@@ -49,16 +53,21 @@ export function sanitizeLinkDestination(target: string): string | undefined {
 }
 
 /**
- * An address-like run of text: a scheme, or a bare host (dotted name, IPv4 address or
- * "localhost") directly followed by a path, query, fragment or port. The host and path
- * part stops before "?", "#", whitespace or the "]]" link marker; the optional
- * query/fragment part runs to the next whitespace (see queryTailRemainder for "]]").
+ * An address-like run of text: any "scheme://", or a bare host directly followed by a
+ * path, query, fragment or port. A bare host may carry "user@" in front and is a dotted
+ * name or IPv4 address, "localhost", a bracketed IPv6 address, or a dotless name that
+ * starts with a letter and is followed by ":<digit>" (e.g. "intranet:8080"). A plain
+ * email address or a time such as "10:30" is not followed by a path or port, so it does
+ * not match. The host and path part stops before "?", "#", whitespace or the "]]" link
+ * marker; the optional query/fragment part runs to the next whitespace (see
+ * queryTailRemainder for "]]").
  */
-const ADDRESS_SOURCE =
-  String.raw`(?:\b(?:https?|ftp):\/\/|\b(?:localhost\b|[a-z0-9-]+(?:\.[a-z0-9-]+)+)(?=[/?#]|:\d))(?:[^\s?#\]]|\](?!\]))*(?:[?#]\S*)?`;
+const BARE_HOST = String.raw`(?:localhost\b|[a-z0-9-]+(?:\.[a-z0-9-]+)+|\[[0-9a-f:.]+\])(?=[/?#]|:\d)|[a-z][a-z0-9-]*(?=:\d)`;
+const ADDRESS_SOURCE = String.raw`(?:\b[a-z][a-z0-9+.-]*:\/\/|(?:\b[^\s@/?#\[\]]+@)?(?:\b|(?=\[))(?:${BARE_HOST}))(?:[^\s?#\]]|\](?!\]))*(?:[?#]\S*)?`;
 const ADDRESS = new RegExp(ADDRESS_SOURCE, 'giu');
 const ADDRESS_AT_START = new RegExp(`^${ADDRESS_SOURCE}`, 'iu');
-const SCHEME = /^[a-z]+:\/\//i;
+const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
+const EMAIL = /^[^\s@:/]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
 /** Stands in for an address that cannot be parsed, so it is never sent raw. */
 export const ADDRESS_MASK = '(address removed)';
 
@@ -67,8 +76,7 @@ function rebuildAddress(base: string, hasScheme: boolean): string | undefined {
   try {
     const u = new URL(hasScheme ? base : `https://${base}`);
     if (!u.host) return undefined;
-    const path = u.pathname === '/' ? '' : u.pathname;
-    return `${hasScheme ? `${u.protocol}//` : ''}${u.host}${path}`;
+    return `${hasScheme ? `${u.protocol}//` : ''}${hostAndPath(u)}`;
   } catch {
     return undefined;
   }
@@ -92,8 +100,9 @@ function queryTailRemainder(tail: string): string {
  * Reduce every address inside free text (link text, the sentence around a link, the
  * slide title) using the same rule as sanitizeLinkDestination: rebuild it with the URL
  * parser as scheme + host + path only, never keeping userinfo, the query or the
- * fragment. Bare addresses ("example.edu/p", "127.0.0.1:8080/p", "localhost/p") keep
- * their bare form. An address with nothing to remove is left exactly as written; one
+ * fragment, whatever the scheme. Bare addresses ("example.edu/p", "127.0.0.1:8080/p",
+ * "localhost/p", "intranet:8080/p", "[2001:db8::1]:8080/p", "user:pw@host.example/p")
+ * keep their bare form, without the userinfo. A plain email address is kept as written. An address with nothing to remove is left exactly as written; one
  * that needs stripping but cannot be parsed is replaced by ADDRESS_MASK. Text that is
  * not an address is left as is, and a "]]" link marker is kept. Only for what is sent
  * to the AI, never the deck.
@@ -105,7 +114,11 @@ export function stripAddressQueries(text: string): string {
     const tail = cut >= 0 ? match.slice(cut) : '';
     const hasScheme = SCHEME.test(base);
     const authority = base.replace(SCHEME, '').split('/')[0] ?? '';
-    if (!tail && !authority.includes('@')) return match;
+    // A tail with no letters or digits ("example.edu?" ending a question) carries nothing.
+    const secretTail = /[\p{L}\p{N}]/u.test(tail);
+    // A plain email address ("jane@example.edu" before "?"): no scheme, path, port or password.
+    if (!hasScheme && base === authority && EMAIL.test(base)) return base + (secretTail ? queryTailRemainder(tail) : tail);
+    if (!secretTail && !authority.includes('@')) return match;
     return (rebuildAddress(base, hasScheme) ?? ADDRESS_MASK) + queryTailRemainder(tail);
   });
 }
