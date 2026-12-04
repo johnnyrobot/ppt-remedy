@@ -49,25 +49,64 @@ export function sanitizeLinkDestination(target: string): string | undefined {
 }
 
 /**
- * An address-like run of text: a scheme or "www." prefix, or a dotted host followed
- * directly by a path, query or fragment. The kept part stops before "?", "#", whitespace
- * or the "]]" link marker; the query/fragment part runs to the next whitespace.
+ * An address-like run of text: a scheme, or a bare host (dotted name, IPv4 address or
+ * "localhost") directly followed by a path, query, fragment or port. The host and path
+ * part stops before "?", "#", whitespace or the "]]" link marker; the optional
+ * query/fragment part runs to the next whitespace (see queryTailRemainder for "]]").
  */
-const ADDRESS_WITH_QUERY =
-  /(?:\b(?:https?|ftp):\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)+(?=[/?#]))(?:[^\s?#\]]|\](?!\]))*[?#]\S*/giu;
+const ADDRESS_SOURCE =
+  String.raw`(?:\b(?:https?|ftp):\/\/|\b(?:localhost\b|[a-z0-9-]+(?:\.[a-z0-9-]+)+)(?=[/?#]|:\d))(?:[^\s?#\]]|\](?!\]))*(?:[?#]\S*)?`;
+const ADDRESS = new RegExp(ADDRESS_SOURCE, 'giu');
+const ADDRESS_AT_START = new RegExp(`^${ADDRESS_SOURCE}`, 'iu');
+const SCHEME = /^[a-z]+:\/\//i;
+/** Stands in for an address that cannot be parsed, so it is never sent raw. */
+export const ADDRESS_MASK = '(address removed)';
+
+/** Scheme (if the text had one) + host + path, via the URL parser. Undefined if unparseable. */
+function rebuildAddress(base: string, hasScheme: boolean): string | undefined {
+  try {
+    const u = new URL(hasScheme ? base : `https://${base}`);
+    if (!u.host) return undefined;
+    const path = u.pathname === '/' ? '' : u.pathname;
+    return `${hasScheme ? `${u.protocol}//` : ''}${u.host}${path}`;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
- * Remove the query string and fragment from every address inside free text (link text,
- * the sentence around a link), using the same rule as sanitizeLinkDestination: keep the
- * scheme, host and path only. Text that is not an address is left as is, and a "]]"
- * link marker after an address is kept. Only for what is sent to the AI, never the deck.
+ * What to keep of a query/fragment tail. A "]]" in it may be the link marker closing a
+ * "[[…]]" span, so the last "]]" is kept, followed by trailing punctuation or by a
+ * further address (itself stripped). Any other text after it could be part of the
+ * query, so it is dropped (fail closed).
+ */
+function queryTailRemainder(tail: string): string {
+  const k = tail.lastIndexOf(']]');
+  if (k < 0) return '';
+  const rest = tail.slice(k + 2);
+  if (!/[\p{L}\p{N}]/u.test(rest)) return `]]${rest}`;
+  return ADDRESS_AT_START.test(rest) ? `]]${stripAddressQueries(rest)}` : ']]';
+}
+
+/**
+ * Reduce every address inside free text (link text, the sentence around a link, the
+ * slide title) using the same rule as sanitizeLinkDestination: rebuild it with the URL
+ * parser as scheme + host + path only, never keeping userinfo, the query or the
+ * fragment. Bare addresses ("example.edu/p", "127.0.0.1:8080/p", "localhost/p") keep
+ * their bare form. An address with nothing to remove is left exactly as written; one
+ * that needs stripping but cannot be parsed is replaced by ADDRESS_MASK. Text that is
+ * not an address is left as is, and a "]]" link marker is kept. Only for what is sent
+ * to the AI, never the deck.
  */
 export function stripAddressQueries(text: string): string {
-  return text.replace(ADDRESS_WITH_QUERY, (match) => {
+  return text.replace(ADDRESS, (match) => {
     const cut = match.search(/[?#]/);
-    const rest = match.slice(cut);
-    const marker = rest.indexOf(']]');
-    return match.slice(0, cut) + (marker >= 0 ? rest.slice(marker) : '');
+    const base = cut >= 0 ? match.slice(0, cut) : match;
+    const tail = cut >= 0 ? match.slice(cut) : '';
+    const hasScheme = SCHEME.test(base);
+    const authority = base.replace(SCHEME, '').split('/')[0] ?? '';
+    if (!tail && !authority.includes('@')) return match;
+    return (rebuildAddress(base, hasScheme) ?? ADDRESS_MASK) + queryTailRemainder(tail);
   });
 }
 
