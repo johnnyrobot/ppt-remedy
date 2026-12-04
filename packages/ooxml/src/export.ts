@@ -224,12 +224,11 @@ async function runExport(session: ScanSession, patches: ApprovedPatch[], options
       throw new EngineError('PRESERVATION_FAILED', `The edit to ${part} would change unrelated content (${cmp.detail}); nothing was exported.`, part);
     }
     verifyLinkParagraphs(parsed, reparsed, linkEdits);
-    for (const d of allowed) {
-      const exp = expectedValues.find((v) => v.part === part && attr(reparsed.elements[d.elementIndex], 'id') === v.shapeId);
-      if (!exp || attr(reparsed.elements[d.elementIndex], 'descr') !== exp.value) {
-        throw new EngineError('VERIFICATION_FAILED', `The description written to ${part} does not read back exactly.`, part);
-      }
+    const partValues = expectedValues.filter((v) => v.part === part);
+    if (partValues.length !== allowed.length) {
+      throw new EngineError('VERIFICATION_FAILED', `The description written to ${part} does not read back exactly.`, part);
     }
+    verifyDescriptions(reparsed, partValues);
     replaced.set(entry.key, encodeXml(newText, encoding));
   }
 
@@ -314,6 +313,28 @@ function locatePictureCNvPr(parsed: ParsedXml, shapeId: string): { index: number
     child(nvPicPr, NS.p, 'cNvPr') === cNvPr;
   if (!ok) throw new EngineError('PATCH_UNSUPPORTED', `Shape ${shapeId} in ${parsed.part} is not a directly placed picture.`, parsed.part);
   return { index, tag: parsed.tags[index]! };
+}
+
+/**
+ * Read each written description back from the re-parsed part. Pictures are found by
+ * their shape ID (unique within the part), never by their original element index:
+ * link edits earlier in the part (label folds, run merges) remove elements and shift
+ * every later index. Fails closed if a picture is missing, ambiguous or misplaced, or
+ * its description is not exactly the written value.
+ */
+export function verifyDescriptions(reparsed: ParsedXml, expected: { shapeId: string; value: string }[]): void {
+  const part = reparsed.part;
+  for (const v of expected) {
+    let index: number;
+    try {
+      index = locatePictureCNvPr(reparsed, v.shapeId).index;
+    } catch {
+      throw new EngineError('VERIFICATION_FAILED', `The description written to ${part} does not read back exactly.`, part);
+    }
+    if (attr(reparsed.elements[index]!, 'descr') !== v.value) {
+      throw new EngineError('VERIFICATION_FAILED', `The description written to ${part} does not read back exactly.`, part);
+    }
+  }
 }
 
 /** Replace or insert one unprefixed attribute within a single start tag. */

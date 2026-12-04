@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ApprovedPatch, LinkRecord, ObjectRecord } from '@ppt-remedy/contracts';
 import { exportPackage, scanPackage, type ScanSession } from '../src/index.ts';
+import { verifyDescriptions } from '../src/export.ts';
+import { parseXmlText } from '../src/xml.ts';
 import { editText, fixture, mutate } from './helpers.ts';
 
 // Issue #4: a description read-back must not use the picture's original element index
@@ -98,8 +100,10 @@ describe('description and link edits on the same slide (issue #4)', () => {
     const res = await exportPackage(s, [linkPatch(s, raw.obj, raw.link, 'Library'), descrPatch(s, pic, 'A bar chart of library visits')]);
     expect(res.ok ? 'ok' : `${res.error.code}: ${res.error.message}`).toBe('ok');
     if (!res.ok) return;
-    const outPic = res.rescan.slides[6]!.objects.find((o) => o.kind === 'picture')!;
-    expect(outPic.descr).toBe('A bar chart of library visits');
+    const out = { manifest: res.rescan } as ScanSession;
+    expect(slide7(out).find((o) => o.kind === 'picture')!.alt.description).toBe('A bar chart of library visits');
+    expect(linksOn(out)[1]!.link).toMatchObject({ text: 'Library', target: 'https://library.example.edu/guides' });
+    expect(linksOn(out)[1]!.obj.text).toBe('Library');
   });
 
   it('exports a merged multi-run link together with a later picture description', async () => {
@@ -109,5 +113,35 @@ describe('description and link edits on the same slide (issue #4)', () => {
     expect(generic.link.runCount).toBe(2);
     const res = await exportPackage(s, [linkPatch(s, generic.obj, generic.link, 'the course syllabus'), descrPatch(s, pic, 'A bar chart of library visits')]);
     expect(res.ok ? 'ok' : `${res.error.code}: ${res.error.message}`).toBe('ok');
+    if (!res.ok) return;
+    const out = { manifest: res.rescan } as ScanSession;
+    expect(slide7(out).find((o) => o.kind === 'picture')!.alt.description).toBe('A bar chart of library visits');
+    expect(linksOn(out)[0]!.link).toMatchObject({ text: 'the course syllabus', runCount: 1, target: 'https://example.edu/syllabus' });
+  });
+});
+
+describe('description read-back stays strict', () => {
+  const NSDECL =
+    'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const part = (pics: string) =>
+    parseXmlText(
+      `<p:sld ${NSDECL}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${pics}</p:spTree></p:cSld></p:sld>`,
+      'ppt/slides/slide1.xml',
+    );
+  const withDescr = (d: string) => PIC.replace('name="Picture 5"', `name="Picture 5" descr="${d}"`);
+  const failed = expect.objectContaining({ code: 'VERIFICATION_FAILED' });
+
+  it('accepts an exact read-back', () => {
+    expect(() => verifyDescriptions(part(withDescr('A chart')), [{ shapeId: '6', value: 'A chart' }])).not.toThrow();
+  });
+
+  it('fails with VERIFICATION_FAILED when the description differs or is absent', () => {
+    expect(() => verifyDescriptions(part(withDescr('A chart ')), [{ shapeId: '6', value: 'A chart' }])).toThrow(failed);
+    expect(() => verifyDescriptions(part(PIC), [{ shapeId: '6', value: 'A chart' }])).toThrow(failed);
+  });
+
+  it('fails with VERIFICATION_FAILED when the picture is missing or its ID is not unique', () => {
+    expect(() => verifyDescriptions(part(withDescr('A chart')), [{ shapeId: '7', value: 'A chart' }])).toThrow(failed);
+    expect(() => verifyDescriptions(part(withDescr('A chart') + withDescr('A chart')), [{ shapeId: '6', value: 'A chart' }])).toThrow(failed);
   });
 });
