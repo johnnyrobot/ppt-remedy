@@ -24,8 +24,10 @@ chose **option A: replace the address**, so the address is no longer visible on 
   sentence containing the link (link marked `[[…]]`), the current link text and the
   destination reduced to scheme + host + path (query strings and fragments are dropped
   in the browser and again at the gateway). Any address inside the slide title, sentence
-  or link text, such as the visible text of a bare-address link, loses its query string
-  and fragment the same way (`stripAddressQueries`), in the browser and at the gateway.
+  or link text, such as the visible text of a bare-address link, is rebuilt the same way
+  (`stripAddressQueries`): scheme + host + path, with no userinfo, query or fragment,
+  including bare `host:port`, IP and `localhost` addresses. An address that cannot be
+  parsed is masked, not sent raw. This runs in the browser and again at the gateway.
   This changes only the request, never the deck. The destination is never fetched.
 - **Output rules** (shared `LinkSuggestionSchema`, used by the gateway and the export
   engine): 1–120 characters, one line, not an address or domain, not generic text.

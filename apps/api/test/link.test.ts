@@ -83,7 +83,25 @@ describe('POST /api/v1/describe-link', () => {
   });
 
   it.each([
-    ['a URL', '{"linkText":"https://library.example.edu","warnings":[]}'],
+    ['userinfo', 'https://user:PASSWORD@host.example/path?x=1'],
+    ['a bare host:port', 'host.example:8443/p?session=SECRET'],
+    ['an IP:port', '127.0.0.1:8080/p?session=SECRET'],
+    ['localhost', 'localhost/p?session=SECRET'],
+    ['an address right after a ]] marker', '[[https://a.example/x?q=1]]https://b.example/y?session=SECRET'],
+    ['a ]] inside the query', '[[https://a.example/x?q=]]SECRET]]'],
+  ])('keeps %s out of the model input (issue #10)', async (_label, raw) => {
+    stubSiteverify({ success: true, hostname: 'app.example', action: 'describe_link' });
+    const { adapter, completeText } = adapterReturning('{"linkText":"Grades page","warnings":[]}');
+    await makeWorker({ createAdapter: () => adapter }).fetch(
+      request(body({ slideTitle: `Title ${raw}`, linkText: raw, contextText: `See ${raw} today`, destination: 'https://lms.example.edu/grades' })),
+      makeEnv().env,
+    );
+    expect(completeText).toHaveBeenCalledOnce();
+    expect(JSON.stringify(completeText.mock.calls[0]![0])).not.toMatch(/PASSWORD|SECRET|session=|x=1/);
+  });
+
+  it.each([
+    ['a URL','{"linkText":"https://library.example.edu","warnings":[]}'],
     ['a bare domain', '{"linkText":"library.example.edu/guides","warnings":[]}'],
     ['generic text', '{"linkText":"Click here","warnings":[]}'],
     ['prose', 'Sure! Here is better link text: Library guides'],
