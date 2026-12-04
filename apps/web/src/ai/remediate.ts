@@ -68,7 +68,8 @@ export function acceptance(a: Extract<Attempt, { ok: true }>): { text: string; a
   }
   const s = a.suggestion;
   if (!s.altText.trim()) return { code: 'NO_TEXT', message: 'The AI could not describe this picture.' };
-  if (s.decorativeSuggestion === 'yes') return { code: 'POSSIBLY_DECORATIVE', message: 'The AI thinks this picture may be decorative; a person should decide.' };
+  // ADR 0003: skip anything judged possibly decorative, whether the model says "yes" or only warns.
+  if (s.decorativeSuggestion === 'yes' || s.warnings.includes('POSSIBLY_DECORATIVE')) return { code: 'POSSIBLY_DECORATIVE', message: 'The AI thinks this picture may be decorative; a person should decide.' };
   if (a.status === 'needs_manual_review') {
     return { code: 'NEEDS_PERSON', message: 'This picture needs a longer or more careful description than the AI can safely write.' };
   }

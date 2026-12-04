@@ -113,6 +113,15 @@ describe('review session lifecycle (spec §14)', async () => {
     expect(stopped.patches).toHaveLength(1);
   });
 
+  it('a possibly decorative skip in Remediate All writes no description and leaves the picture open for a person', () => {
+    let s = reducer(base, { type: 'REMEDIATE_START', total: 1 });
+    s = reducer(s, { type: 'REMEDIATE_SKIPPED', targetKey: pic2.key, code: 'POSSIBLY_DECORATIVE', message: 'The AI thinks this picture may be decorative; a person should decide.' });
+    s = reducer(s, { type: 'REMEDIATE_END', cancelled: false });
+    expect(s.patches.filter((p) => p.operation.kind === 'set_description')).toHaveLength(0);
+    expect(finding(s, pic2.key).state).toBe('open');
+    expect(s.remediation).toMatchObject({ applied: [], skipped: [{ targetKey: pic2.key, code: 'POSSIBLY_DECORATIVE' }] });
+  });
+
   it('link findings are fixed through their own link target, validated like the gateway', () => {
     const linkFinding = base.findings.find((f) => f.ruleId === 'LINK_GENERIC_TEXT' && f.evidence[0]!.code === 'RAW_URL')!;
     expect(linkFinding.capability).toBe('approval_required');
