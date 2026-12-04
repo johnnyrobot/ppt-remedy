@@ -53,21 +53,35 @@ export function sanitizeLinkDestination(target: string): string | undefined {
 }
 
 /**
- * An address-like run of text: any "scheme://", or a bare host directly followed by a
- * path, query, fragment or port. A bare host may carry "user@" in front and is a dotted
- * name or IPv4 address, "localhost", a bracketed IPv6 address, or a dotless name that
- * starts with a letter and is followed by ":<digit>" (e.g. "intranet:8080"). A plain
- * email address or a time such as "10:30" is not followed by a path or port, so it does
- * not match. The host and path part stops before "?", "#", whitespace or the "]]" link
- * marker; the optional query/fragment part runs to the next whitespace (see
+ * An address-like run of text. It is one of:
+ * - any "scheme://" ("mailto:" has no "//" and is left to the email rule);
+ * - "user:password@host": a ":" before an "@" never appears in a plain email address,
+ *   so this is always credentials, whatever follows the host;
+ * - a bare host directly followed by a path, query, fragment or port, with an optional
+ *   "user@" in front. The host is a dotted name or IPv4 address, "localhost", a
+ *   bracketed IPv6 address, or a dotless name that starts with a letter and is followed
+ *   by ":<digit>" (e.g. "intranet:8080").
+ * A plain email address or a time such as "10:30" is not followed by a path or port, so
+ * it does not match. The host and path part stops before "?", "#", whitespace or the
+ * "]]" link marker; the optional query/fragment part runs to the next whitespace (see
  * queryTailRemainder for "]]").
  */
-const BARE_HOST = String.raw`(?:localhost\b|[a-z0-9-]+(?:\.[a-z0-9-]+)+|\[[0-9a-f:.]+\])(?=[/?#]|:\d)|[a-z][a-z0-9-]*(?=:\d)`;
-const ADDRESS_SOURCE = String.raw`(?:\b[a-z][a-z0-9+.-]*:\/\/|(?:\b[^\s@/?#\[\]]+@)?(?:\b|(?=\[))(?:${BARE_HOST}))(?:[^\s?#\]]|\](?!\]))*(?:[?#]\S*)?`;
+const SCHEME_SOURCE = String.raw`[a-z][a-z0-9+.-]*:\/\/`;
+const HOST_LABEL = '[a-z0-9-]+';
+const DOTTED_HOST = String.raw`${HOST_LABEL}(?:\.${HOST_LABEL})+`;
+const IPV6_HOST = String.raw`\[[0-9a-f:.]+\]`;
+/** Start of userinfo: a word character at a word start, and not "mailto:" (a mailbox). */
+const USER_START = String.raw`\b(?=\w)(?!mailto:)`;
+const CREDENTIALS_HOST = String.raw`${USER_START}[^\s@/?#\[\]:]+:[^\s/?#\[\]]*@(?:${HOST_LABEL}(?:\.${HOST_LABEL})*|${IPV6_HOST})`;
+const USER_PREFIX = String.raw`(?:${USER_START}[^\s@/?#\[\]]+@)?`;
+const BARE_HOST = String.raw`(?:localhost\b|${DOTTED_HOST}|${IPV6_HOST})(?=[/?#]|:\d)|[a-z][a-z0-9-]*(?=:\d)`;
+const ADDRESS_SOURCE = String.raw`(?:\b${SCHEME_SOURCE}|${CREDENTIALS_HOST}|${USER_PREFIX}(?:\b|(?=\[))(?:${BARE_HOST}))(?:[^\s?#\]]|\](?!\]))*(?:[?#]\S*)?`;
 const ADDRESS = new RegExp(ADDRESS_SOURCE, 'giu');
 const ADDRESS_AT_START = new RegExp(`^${ADDRESS_SOURCE}`, 'iu');
-const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
-const EMAIL = /^[^\s@:/]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
+const SCHEME = new RegExp(`^${SCHEME_SOURCE}`, 'i');
+const EMAIL = new RegExp(String.raw`^[^\s@:/]+@${DOTTED_HOST}$`, 'i');
+/** Letters or digits: a query/fragment tail without any ("example.edu?") carries nothing. */
+const HAS_CONTENT = /[\p{L}\p{N}]/u;
 /** Stands in for an address that cannot be parsed, so it is never sent raw. */
 export const ADDRESS_MASK = '(address removed)';
 
@@ -92,20 +106,22 @@ function queryTailRemainder(tail: string): string {
   const k = tail.lastIndexOf(']]');
   if (k < 0) return '';
   const rest = tail.slice(k + 2);
-  if (!/[\p{L}\p{N}]/u.test(rest)) return `]]${rest}`;
+  if (!HAS_CONTENT.test(rest)) return `]]${rest}`;
   return ADDRESS_AT_START.test(rest) ? `]]${stripAddressQueries(rest)}` : ']]';
 }
 
 /**
  * Reduce every address inside free text (link text, the sentence around a link, the
- * slide title) using the same rule as sanitizeLinkDestination: rebuild it with the URL
- * parser as scheme + host + path only, never keeping userinfo, the query or the
- * fragment, whatever the scheme. Bare addresses ("example.edu/p", "127.0.0.1:8080/p",
- * "localhost/p", "intranet:8080/p", "[2001:db8::1]:8080/p", "user:pw@host.example/p")
- * keep their bare form, without the userinfo. A plain email address is kept as written. An address with nothing to remove is left exactly as written; one
- * that needs stripping but cannot be parsed is replaced by ADDRESS_MASK. Text that is
- * not an address is left as is, and a "]]" link marker is kept. Only for what is sent
- * to the AI, never the deck.
+ * slide title, picture context) using the same rule as sanitizeLinkDestination: rebuild
+ * it with the URL parser as scheme + host + path only, never keeping userinfo, the
+ * query or the fragment, whatever the scheme. Bare addresses ("example.edu/p",
+ * "127.0.0.1:8080/p", "localhost/p", "intranet:8080/p", "[2001:db8::1]:8080/p",
+ * "user:pw@host.example") keep their bare form, without the userinfo. A plain email
+ * address (also after "mailto:") keeps its mailbox; only its query is dropped. A tail of
+ * bare punctuation ("?" ending a question) is kept. An address with nothing to remove is
+ * left exactly as written; one that needs stripping but cannot be parsed is replaced by
+ * ADDRESS_MASK. Text that is not an address is left as is, and a "]]" link marker is
+ * kept. Only for what is sent to the AI, never the deck.
  */
 export function stripAddressQueries(text: string): string {
   return text.replace(ADDRESS, (match) => {
@@ -114,12 +130,11 @@ export function stripAddressQueries(text: string): string {
     const tail = cut >= 0 ? match.slice(cut) : '';
     const hasScheme = SCHEME.test(base);
     const authority = base.replace(SCHEME, '').split('/')[0] ?? '';
-    // A tail with no letters or digits ("example.edu?" ending a question) carries nothing.
-    const secretTail = /[\p{L}\p{N}]/u.test(tail);
-    // A plain email address ("jane@example.edu" before "?"): no scheme, path, port or password.
-    if (!hasScheme && base === authority && EMAIL.test(base)) return base + (secretTail ? queryTailRemainder(tail) : tail);
-    if (!secretTail && !authority.includes('@')) return match;
-    return (rebuildAddress(base, hasScheme) ?? ADDRESS_MASK) + queryTailRemainder(tail);
+    const keptTail = HAS_CONTENT.test(tail) ? queryTailRemainder(tail) : tail;
+    // A plain email address: no scheme, path, port or password.
+    if (!hasScheme && base === authority && EMAIL.test(base)) return base + keptTail;
+    if (!authority.includes('@') && keptTail === tail) return match;
+    return (rebuildAddress(base, hasScheme) ?? ADDRESS_MASK) + keptTail;
   });
 }
 

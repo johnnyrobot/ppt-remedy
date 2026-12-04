@@ -54,6 +54,15 @@ describe('stripAddressQueries (issue #12)', () => {
     ['sftp://user:PASSWORD@host.example/p', 'sftp://host.example/p'],
     // 3. Bare IPv6 with a port.
     ['[2001:db8::1]:8080/p?session=SECRET', '[2001:db8::1]:8080/p'],
+    // Review of PR #14: a password before a bare host, with no path or port after it.
+    ['Login user:PASSWORD@host.example today', 'Login host.example today'],
+    ['user:PASSWORD@intranet/p?x=SECRET', 'intranet/p'],
+    ['user:p@ss@host.example/p?x=1', 'host.example/p'],
+    ['user:p@PASSWORD@host.example/p?x=1', 'host.example/p'],
+    // A "?" ending a question is kept after removing userinfo.
+    ['Is it user:PASSWORD@host.example/p?', 'Is it host.example/p?'],
+    // "mailto:" keeps the mailbox, as before; only the query goes.
+    ['Write to mailto:jane@example.edu?subject=SECRET now', 'Write to mailto:jane@example.edu now'],
   ])('%s → %s', (input, expected) => {
     const out = stripAddressQueries(input);
     expect(out).not.toMatch(SECRET);
@@ -63,6 +72,7 @@ describe('stripAddressQueries (issue #12)', () => {
   it.each([
     'Email jane.doe@example.edu for help.',
     'Did you write to jane.doe@example.edu?',
+    'Email mailto:jane.doe@example.edu today.',
     'Class starts at 10:30 and ends at 11:45.',
   ])('leaves %s unchanged', (input) => {
     expect(stripAddressQueries(input)).toBe(input);

@@ -336,7 +336,7 @@ Content type `multipart/form-data`, with exactly one `image` part and one `metad
 }
 ```
 
-Any address inside `slideTitle`, `contextText` or `existingAlt` is rebuilt with the shared `stripAddressQueries` rule (ADR 0004) before sending: scheme + host + path, with no userinfo, query string or fragment; an address that cannot be parsed is masked. The browser applies it, and the gateway applies it again before building the prompt. This changes only the request, never the deck; the image is unaffected. The public API accepts `objectType: picture` only in R1. `locale: en` is the initially validated AI locale. Reject other requested locales with an explicit unsupported response; manual text can still be Unicode. API and UI must share one limits module.
+Any address inside `slideTitle`, `contextText` or `existingAlt` is rebuilt with the shared `stripAddressQueries` rule (ADR 0004) before sending: scheme + host + path, with no userinfo, query string or fragment; an address that cannot be parsed is masked. A plain email address keeps its mailbox, and a bare trailing `?` or `#` is kept (exceptions listed in ADR 0004). The browser applies it, and the gateway applies it again before building the prompt. This changes only the request, never the deck; the image is unaffected. The public API accepts `objectType: picture` only in R1. `locale: en` is the initially validated AI locale. Reject other requested locales with an explicit unsupported response; manual text can still be Unicode. API and UI must share one limits module.
 
 ### Successful response
 
