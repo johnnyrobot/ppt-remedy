@@ -48,7 +48,8 @@ the browser, in a Web Worker. The deck itself is never uploaded.
   picture as decorative, or returns no text. Where a line reads "Label - address", the
   label becomes the link text by rule, without AI. AI changes are labeled "not reviewed by
   a person". All changes stay editable.
-- **Safe export.** Each edit changes one picture's description or one link's words. The tool re-parses
+- **Safe export.** Each edit changes one picture's description or one link's words (and, for "Label -
+  address" lines, the label beside it). The tool re-parses
   the edited part and checks that nothing else changed. It then rebuilds the file, reopens
   it and scans it again. If any check fails, there is no download.
 - **Report.** The user downloads the fixed `.pptx` plus an HTML and a JSON report of what
@@ -133,8 +134,9 @@ These are release targets for a defined set of test decks, not claims about ever
   how would that fit with keeping decks in the browser?
 - Which model should be used? Llama 3.2 11B Vision on Workers AI is the only allowlisted
   model. It still needs the quality evaluation in the spec.
-- Remediate All applies a picture description unless the model says "decorative". ADR 0003
-  says to skip anything judged possibly decorative. Should the code be stricter?
+- Remediate All applies a description even when the model only warns that a picture may be
+  decorative. ADR 0003 says to skip anything judged possibly decorative. Should the code be
+  stricter?
 - Should Remediate All stay automatic once real model quality is measured, or require review?
 - When should decorative marking, title edits, table header edits and reading-order edits be
   turned on, and who will author the PowerPoint fixtures they need?
