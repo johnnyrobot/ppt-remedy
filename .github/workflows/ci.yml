@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scrub:
+    name: client-identifier scrub
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the guard
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
+
+      - name: Verify client-identifier scrub
+        # Salt, term hashes and allow-list live only in repo secrets. Missing
+        # secrets fail on pushes and same-repo PRs; fork PRs (no secrets) skip
+        # with a notice. The report never echoes matched text.
+        env:
+          CLIENT_TERMS_SALT: ${{ secrets.CLIENT_TERMS_SALT }}
+          CLIENT_TERMS_HASHES: ${{ secrets.CLIENT_TERMS_HASHES }}
+          CLIENT_TERMS_ALLOWLIST: ${{ secrets.CLIENT_TERMS_ALLOWLIST }}
+          CLIENT_TERMS_REQUIRED: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+        run: python3 tools/check_client_terms.py
+
+      - name: Check whitespace
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          git diff --check FETCH_HEAD HEAD
+
+  test:
+    name: npm test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        # Tests do not need dependency install scripts (e.g. workerd's binary).
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Run tests
+        run: npm test

@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+reviews:
+  profile: chill
+  path_filters:
+    - "!package-lock.json"
+    - "!**/*.pptx"
+    - "!**/*.png"
+    - "!**/*.jpg"
+    - "!**/*.jpeg"
+  path_instructions:
+    - path: "packages/ooxml/**"
+      instructions: |
+        Untrusted OOXML/ZIP parsing and writing. Flag zip bombs and unbounded
+        reads (every size, entry count and ratio must come from the shared limits
+        module in packages/contracts), path traversal or absolute part names,
+        XML entity or DTD expansion, and relationship targets that escape the
+        package or point at external URLs. Export must be patch-only: parts the
+        user did not edit stay byte-identical, and any verification that cannot
+        run is reported as indeterminate, never as passed.
+    - path: "packages/rules/**"
+      instructions: |
+        Accessibility rules engine. A rule that cannot evaluate its evidence must
+        report unsupported or indeterminate, never pass. Flag any message, report
+        field or comment that claims WCAG or PowerPoint-checker conformance
+        without a check that verified it.
+    - path: "packages/contracts/**"
+      instructions: |
+        Shared types, limits and feature flags used by both the UI and the
+        Worker. Flag limits duplicated elsewhere or diverging between apps. An
+        edit feature flag in features.ts may be enabled only with its validation
+        gate (fixtures, patch recipe, ADR in docs/adr/) in the same PR.
+    - path: "apps/api/**"
+      instructions: |
+        Cloudflare Worker gateway for /api/v1/*. Check request size limits and
+        schema validation before any work, Turnstile verification and the rate
+        limiter on every AI route, same-origin/CORS rules, and that no deck
+        content, image bytes or prompts are logged or persisted. Secrets come
+        only from bindings, never from wrangler.jsonc or source. Model output is
+        untrusted: validate it before returning it.
+    - path: "apps/web/**"
+      instructions: |
+        React UI for an accessibility tool, so the UI itself must meet WCAG 2.2
+        AA. Check keyboard operability and visible focus, focus management in
+        dialogs, labels and accessible names, live-region announcements for
+        async status, colour contrast, and reduced-motion support. Decks stay in
+        the browser: flag analytics, third-party requests or storage of deck
+        content.
+    - path: "fixtures/**"
+      instructions: |
+        Synthetic fixture generator. Content must be synthetic or redistributable;
+        no real user decks, names or institutions. Regeneration must not change
+        the expected inventories asserted by the tests.
+    - path: "tools/*check_client_terms.py"
+      instructions: |
+        Public-repo leak guard. Salt, term hashes and the line allow-list come
+        only from the CLIENT_TERMS_* secrets. Flag any committed term, digest or
+        salt (including in tests), any output that echoes matched text or a
+        term-bearing path, and any path that passes when a required secret is
+        missing.
+    - path: ".claude/settings.json"
+      instructions: |
+        Security-sensitive agent sandbox and permission policy. Flag anything
+        that widens access: new allow rules, sandbox exclusions, network domains,
+        or read/write exceptions under the home folder. Deny rules must not be
+        removed or loosened without a stated reason.
