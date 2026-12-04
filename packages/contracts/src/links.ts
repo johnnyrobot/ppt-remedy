@@ -49,6 +49,29 @@ export function sanitizeLinkDestination(target: string): string | undefined {
 }
 
 /**
+ * An address-like run of text: a scheme or "www." prefix, or a dotted host followed
+ * directly by a path, query or fragment. The kept part stops before "?", "#", whitespace
+ * or the "]]" link marker; the query/fragment part runs to the next whitespace.
+ */
+const ADDRESS_WITH_QUERY =
+  /(?:\b(?:https?|ftp):\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)+(?=[/?#]))(?:[^\s?#\]]|\](?!\]))*[?#]\S*/giu;
+
+/**
+ * Remove the query string and fragment from every address inside free text (link text,
+ * the sentence around a link), using the same rule as sanitizeLinkDestination: keep the
+ * scheme, host and path only. Text that is not an address is left as is, and a "]]"
+ * link marker after an address is kept. Only for what is sent to the AI, never the deck.
+ */
+export function stripAddressQueries(text: string): string {
+  return text.replace(ADDRESS_WITH_QUERY, (match) => {
+    const cut = match.search(/[?#]/);
+    const rest = match.slice(cut);
+    const marker = rest.indexOf(']]');
+    return match.slice(0, cut) + (marker >= 0 ? rest.slice(marker) : '');
+  });
+}
+
+/**
  * For "Label - https://…" / "Label: https://…" lines: the label that should itself
  * become the link. Returns undefined unless the preceding text is exactly a label
  * followed by a separator, and the label is valid link text.

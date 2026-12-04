@@ -10,6 +10,7 @@ import {
   LINK_PROMPT_VERSION,
   LinkTextSuccessSchema,
   PROMPT_VERSION,
+  stripAddressQueries,
   type LinkTextRequest,
   type LinkTextSuccess,
   type ApiErrorCode,
@@ -77,15 +78,20 @@ export interface LinkInput {
   signal?: AbortSignal;
 }
 
-/** Ask for descriptive link text (ADR 0004). The destination must already be sanitized. */
+/**
+ * Ask for descriptive link text (ADR 0004). The destination must already be sanitized.
+ * Addresses inside the slide title, sentence and link text lose their query string and
+ * fragment here, so no field of the request carries them (only the request changes,
+ * never the deck).
+ */
 export async function describeLink(input: LinkInput): Promise<LinkResult> {
   const body: LinkTextRequest = {
     schemaVersion: '1.0',
     requestId: crypto.randomUUID(),
     locale: 'en',
-    slideTitle: input.slideTitle,
-    contextText: input.contextText,
-    linkText: input.linkText,
+    slideTitle: stripAddressQueries(input.slideTitle),
+    contextText: stripAddressQueries(input.contextText),
+    linkText: stripAddressQueries(input.linkText),
     destination: input.destination,
     promptVersion: LINK_PROMPT_VERSION,
   };
