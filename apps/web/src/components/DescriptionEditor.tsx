@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
-import { FEATURES, LIMITS, codePointLength, normalizeDescription, truncateCodePoints, type ObjectRecord, type SlideRecord, type WarningCode } from '@ppt-remedy/contracts';
+import { FEATURES, LIMITS, codePointLength, normalizeDescription, stripAddressQueries, truncateCodePoints, type ObjectRecord, type SlideRecord, type WarningCode } from '@ppt-remedy/contracts';
 import { useApp } from '../state/context.tsx';
 import { patchTarget } from '../state/session.ts';
 import { ImagePreview } from './ImagePreview.tsx';
@@ -30,8 +30,8 @@ export function DescriptionEditor({ object, slide }: { object: ObjectRecord; sli
   const generateButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | undefined>();
   const [consentOpen, setConsentOpen] = useState(false);
-  const [ctxTitle, setCtxTitle] = useState(truncateCodePoints(slide.title.text, LIMITS.slideTitleCodePoints));
-  const [ctxText, setCtxText] = useState(() => defaultContext(slide, object));
+  const [ctxTitle, setCtxTitle] = useState(() => truncateCodePoints(stripAddressQueries(slide.title.text), LIMITS.slideTitleCodePoints));
+  const [ctxText, setCtxText] = useState(() => stripAddressQueries(defaultContext(slide, object)));
   const [omitContext, setOmitContext] = useState(false);
 
   const draft = state.drafts[object.key];
@@ -177,7 +177,7 @@ export function DescriptionEditor({ object, slide }: { object: ObjectRecord; sli
               <input id={omitId} type="checkbox" checked={omitContext} onChange={(e) => setOmitContext(e.target.checked)} />
               <label htmlFor={omitId}>Send the picture without any slide text</label>
             </div>
-            <p className="hint">The current description is also sent so the draft can improve on it. The file name, notes and other slides are never sent.</p>
+            <p className="hint">The current description is also sent so the draft can improve on it. Web addresses in this text and the description are sent without login details, query strings or fragments. The file name, notes and other slides are never sent.</p>
           </details>
         </div>
       ) : null}

@@ -19,6 +19,7 @@ import {
   SuggestionSchema,
   parseStrictModelJson,
   sniffImage,
+  stripAddressQueries,
   utf8ByteLength,
   type DescribeMetadata,
   type DescribeSuccess,
@@ -75,7 +76,14 @@ async function describe(
 
   // ---- Step 5: one provider call with a deadline, strict output validation --------
   const adapter = deps.createAdapter(config, env);
-  const prompt = buildPrompt(config.promptVersion, metadata);
+  // Defence in depth: the browser already strips userinfo/query/fragment from addresses
+  // in the free-text fields; enforce it here too, as the link route does.
+  const prompt = buildPrompt(config.promptVersion, {
+    ...metadata,
+    slideTitle: stripAddressQueries(metadata.slideTitle),
+    contextText: stripAddressQueries(metadata.contextText),
+    existingAlt: stripAddressQueries(metadata.existingAlt),
+  });
   const raw = await invokeWithDeadline(
     adapter,
     { image: { bytes: parts.image.bytes, ...image }, prompt },

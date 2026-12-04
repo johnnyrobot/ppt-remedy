@@ -39,6 +39,7 @@ export function AiConsentDialog({ object, slideTitle, contextText, onChangeTitle
         unless you ask. The presentation file, speaker notes and file names are never sent. The draft is only a suggestion: you review and approve
         every description.
       </p>
+      <p>The picture’s current description is sent too. Web addresses in the sent text are sent without login details, query strings or fragments.</p>
       <p>Check your institution’s rules before sending confidential images. You can cancel and write descriptions yourself.</p>
       <ImagePreview object={object} />
       <div className="field">

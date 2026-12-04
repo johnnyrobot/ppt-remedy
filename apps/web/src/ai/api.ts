@@ -11,6 +11,7 @@ import {
   LinkTextSuccessSchema,
   PROMPT_VERSION,
   stripAddressQueries,
+  truncateCodePoints,
   type LinkTextRequest,
   type LinkTextSuccess,
   type ApiErrorCode,
@@ -44,14 +45,19 @@ export interface DescribeInput {
   signal?: AbortSignal;
 }
 
+/**
+ * Ask for a picture description. Addresses inside the slide title, nearby text and
+ * existing alt text lose their userinfo, query string and fragment here (as for links),
+ * so no field of the request carries them. Only the request changes, never the deck.
+ */
 export async function describeImage(input: DescribeInput): Promise<DescribeResult> {
   const metadata: DescribeMetadata = {
     schemaVersion: '1.0',
     requestId: crypto.randomUUID(),
     locale: 'en',
-    slideTitle: input.slideTitle,
-    contextText: input.contextText,
-    existingAlt: input.existingAlt,
+    slideTitle: truncateCodePoints(stripAddressQueries(input.slideTitle), LIMITS.slideTitleCodePoints),
+    contextText: truncateCodePoints(stripAddressQueries(input.contextText), LIMITS.contextCodePoints),
+    existingAlt: truncateCodePoints(stripAddressQueries(input.existingAlt), LIMITS.existingAltCodePoints),
     objectType: 'picture',
     promptVersion: PROMPT_VERSION,
   };
