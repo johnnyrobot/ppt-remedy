@@ -50,6 +50,20 @@ describe('Remediate All policy (ADR 0003/0004)', () => {
     expect(r.items.map((i) => (i.kind === 'skipped' ? i.code : 'applied'))).toEqual(['POSSIBLY_DECORATIVE', 'NO_TEXT', 'NEEDS_PERSON', 'NEEDS_PERSON']);
   });
 
+  it('skips a picture the model warns may be decorative, even when it did not answer "yes" (ADR 0003)', async () => {
+    const r = await run([pic('w'), pic('u')], {
+      w: [ok(suggestion({ decorativeSuggestion: 'no', warnings: ['POSSIBLY_DECORATIVE'] }))],
+      u: [ok(suggestion({ decorativeSuggestion: 'undetermined', warnings: ['POSSIBLY_DECORATIVE'] }))],
+    });
+    expect(r.items).toEqual([
+      { targetKey: 'w', kind: 'skipped', code: 'POSSIBLY_DECORATIVE', message: 'The AI thinks this picture may be decorative; a person should decide.' },
+      { targetKey: 'u', kind: 'skipped', code: 'POSSIBLY_DECORATIVE', message: 'The AI thinks this picture may be decorative; a person should decide.' },
+    ]);
+    expect(r.summary).toMatchObject({ applied: 0, skipped: 2 });
+    // Only "applied" outcomes become set_description patches (AUTO_APPLY), so none is written here.
+    expect(r.items.some((i) => i.kind === 'applied')).toBe(false);
+  });
+
   it('waits out rate limits and retries the same target', async () => {
     const r = await run([pic('a')], { a: [err('RATE_LIMITED', 30), ok()] });
     expect(r.calls).toEqual(['a', 'a']);
