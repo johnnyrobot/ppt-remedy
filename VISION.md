@@ -20,8 +20,7 @@ person's judgment, and a tool that guesses can make a deck worse.
 - People who make or share slides and need to fix one deck: teachers, trainers, staff and
   communications teams.
 - Accessibility specialists who review many decks and need a clear record of what changed.
-- Organizations that want to self-host a free tool without sending deck content to a
-  server.
+- Organizations that want to self-host a free tool without uploading their decks.
 
 ## What it does today
 
@@ -37,32 +36,37 @@ the browser, in a Web Worker. The deck itself is never uploaded.
 - **Fixes it can write.** Two kinds of edit are turned on:
   - Picture descriptions (alt text) on pictures placed directly on a slide.
   - Link text. Generic text and bare web addresses are replaced with descriptive text. The
-    link still goes to the same place.
+    link still goes to the same place. Links in tables, text fields or to non-web
+    addresses are reported, not fixed.
 - **Everything else is reported, not fixed.** Titles, tables, reading order, contrast,
   captions, charts, SmartArt, grouped pictures and decorative marking are flagged for a
-  person to fix in PowerPoint. Decorative marks are read, never written.
-- **Review.** Every change starts as a draft. A person approves, edits, dismisses (with a
+  person to fix in PowerPoint. Decorative marks are read but not written yet.
+- **Review.** In the review flow, each change starts as a draft. A person approves, edits, dismisses (with a
   reason) or defers each finding. Approvals can be undone.
-- **Remediate All.** One button applies AI picture descriptions and link text in one run.
-  It skips any suggestion the model flags for review or as possibly decorative. Changes made
-  this way are labeled "not reviewed by a person" and stay editable.
-- **Safe export.** Each edit changes one attribute or one link's text. The tool re-parses
+- **Remediate All.** One button applies AI picture descriptions and link text in one run,
+  with no draft step. It skips a suggestion when the model flags it for review, marks the
+  picture as decorative, or returns no text. Where a line reads "Label - address", the
+  label becomes the link text by rule, without AI. AI changes are labeled "not reviewed by
+  a person". All changes stay editable.
+- **Safe export.** Each edit changes one picture's description or one link's words. The tool re-parses
   the edited part and checks that nothing else changed. It then rebuilds the file, reopens
   it and scans it again. If any check fails, there is no download.
 - **Report.** The user downloads the fixed `.pptx` plus an HTML and a JSON report of what
   was changed, checked, skipped and left open. The report never claims compliance.
 - **AI is optional and off by default.** The AI gateway is a Cloudflare Worker. It ships
   with `AI_ENABLED` set to `"false"` and a mock model for development. When an operator
-  turns it on, the user must still consent per deck. Only the selected picture and the
-  slide text the user confirms are sent. For links, only the slide title, the sentence and
-  the address without its query string are sent. There is also a manual-only mode.
+  turns it on, the user must still consent per deck. For a picture, the tool sends a
+  resized copy of the image, the slide title, nearby slide text and any existing alt text.
+  When describing one picture, the user can edit that text first. Remediate All sends the
+  default text without asking for each picture. For a link, it sends the slide title, the
+  sentence, the current link text and the address without its query string or fragment.
+  There is also a manual-only mode that sends nothing.
 - **No accounts and no stored content.** The gateway checks origin, a rate limit and a
   Turnstile challenge before any model call. It stores nothing and does not log content.
 
 ### Not yet verified
 
-The automated tests (unit and package tests across the engine, rules, report, UI state and
-gateway) pass. These have not been checked yet:
+The automated tests pass. These have not been checked yet:
 
 - A real model call to Workers AI, for pictures or for links, and its quota error shape.
 - A PowerPoint round-trip: opening exported files in PowerPoint and checking the Alt Text
@@ -92,10 +96,11 @@ synthetic decks made with `fixtures/generate.py`.
 - **Prove it, don't assume it.** Each export is verified and rescanned before download.
 - **Fail closed.** If a check fails or a setting is missing, do nothing rather than
   something unsafe.
-- **Small, surgical edits.** Change one attribute or one link's text. Leave everything else
+- **Small, surgical edits.** Change one picture's description or one link's words. Leave everything else
   alone.
-- **Feature flags follow evidence.** No edit is turned on without fixtures, an ADR and the
-  gate in the spec.
+- **Feature flags follow evidence.** New edits are turned on only after fixtures, an ADR
+  and the gate in the spec. The two edits on today still need their PowerPoint round-trip
+  check.
 - **Say what you don't know.** Limitations go in the UI and the report.
 - **Plain language.** Findings and guidance should make sense to someone who is not an
   accessibility expert.
@@ -128,6 +133,8 @@ These are release targets for a defined set of test decks, not claims about ever
   how would that fit with keeping decks in the browser?
 - Which model should be used? Llama 3.2 11B Vision on Workers AI is the only allowlisted
   model. It still needs the quality evaluation in the spec.
+- Remediate All applies a picture description unless the model says "decorative". ADR 0003
+  says to skip anything judged possibly decorative. Should the code be stricter?
 - Should Remediate All stay automatic once real model quality is measured, or require review?
 - When should decorative marking, title edits, table header edits and reading-order edits be
   turned on, and who will author the PowerPoint fixtures they need?
