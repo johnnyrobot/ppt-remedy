@@ -61,6 +61,11 @@ describe('stripAddressQueries (issue #12)', () => {
     ['user:p@PASSWORD@host.example/p?x=1', 'host.example/p'],
     // A "?" ending a question is kept after removing userinfo.
     ['Is it user:PASSWORD@host.example/p?', 'Is it host.example/p?'],
+    // CodeRabbit on PR #14: a symbol-only query is still a query, and text after "]]"
+    // inside a query is kept only if it is an explicit web address.
+    ['https://a.example/x?=%-_~ and host.example/p#%%%', 'https://a.example/x and host.example/p'],
+    ['(see https://a.example/x?)', '(see https://a.example/x?)'],
+    ['https://a.example/x?q=]]SECRETVALUE:1234', 'https://a.example/x]]'],
     // "mailto:" keeps the mailbox, as before; only the query goes.
     ['Write to mailto:jane@example.edu?subject=SECRET now', 'Write to mailto:jane@example.edu now'],
   ])('%s → %s', (input, expected) => {

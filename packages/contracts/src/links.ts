@@ -80,8 +80,13 @@ const ADDRESS = new RegExp(ADDRESS_SOURCE, 'giu');
 const ADDRESS_AT_START = new RegExp(`^${ADDRESS_SOURCE}`, 'iu');
 const SCHEME = new RegExp(`^${SCHEME_SOURCE}`, 'i');
 const EMAIL = new RegExp(String.raw`^[^\s@:/]+@${DOTTED_HOST}$`, 'i');
-/** Letters or digits: a query/fragment tail without any ("example.edu?") carries nothing. */
-const HAS_CONTENT = /[\p{L}\p{N}]/u;
+/** Sentence punctuation only ("?", ").", "\"!"): safe to keep after an address or "]]". */
+const PROSE_PUNCTUATION = String.raw`[.,;:!?)\]"'’”»…]*`;
+/** A tail that is a question mark or "#" ending prose ("example.edu?"), not a query. */
+const PROSE_TAIL = new RegExp(String.raw`^[?#]${PROSE_PUNCTUATION}$`, 'u');
+const PROSE_REST = new RegExp(`^${PROSE_PUNCTUATION}$`, 'u');
+/** After a "]]" inside a query, only an explicit web address can be a further address. */
+const WEB_ADDRESS_AT_START = /^(?:https?|ftp):\/\//i;
 /** Stands in for an address that cannot be parsed, so it is never sent raw. */
 export const ADDRESS_MASK = '(address removed)';
 
@@ -98,16 +103,16 @@ function rebuildAddress(base: string, hasScheme: boolean): string | undefined {
 
 /**
  * What to keep of a query/fragment tail. A "]]" in it may be the link marker closing a
- * "[[…]]" span, so the last "]]" is kept, followed by trailing punctuation or by a
- * further address (itself stripped). Any other text after it could be part of the
- * query, so it is dropped (fail closed).
+ * "[[…]]" span, so the last "]]" is kept, followed by sentence punctuation or by a
+ * further http(s)/ftp address (itself stripped). Any other text after it could be part
+ * of the query, even if it looks like a bare host, so it is dropped (fail closed).
  */
 function queryTailRemainder(tail: string): string {
   const k = tail.lastIndexOf(']]');
   if (k < 0) return '';
   const rest = tail.slice(k + 2);
-  if (!HAS_CONTENT.test(rest)) return `]]${rest}`;
-  return ADDRESS_AT_START.test(rest) ? `]]${stripAddressQueries(rest)}` : ']]';
+  if (PROSE_REST.test(rest)) return `]]${rest}`;
+  return WEB_ADDRESS_AT_START.test(rest) && ADDRESS_AT_START.test(rest) ? `]]${stripAddressQueries(rest)}` : ']]';
 }
 
 /**
@@ -118,7 +123,7 @@ function queryTailRemainder(tail: string): string {
  * "127.0.0.1:8080/p", "localhost/p", "intranet:8080/p", "[2001:db8::1]:8080/p",
  * "user:pw@host.example") keep their bare form, without the userinfo. A plain email
  * address (also after "mailto:") keeps its mailbox; only its query is dropped. A tail of
- * bare punctuation ("?" ending a question) is kept. An address with nothing to remove is
+ * sentence punctuation ("?" ending a question) is kept. An address with nothing to remove is
  * left exactly as written; one that needs stripping but cannot be parsed is replaced by
  * ADDRESS_MASK. Text that is not an address is left as is, and a "]]" link marker is
  * kept. Only for what is sent to the AI, never the deck.
@@ -130,7 +135,7 @@ export function stripAddressQueries(text: string): string {
     const tail = cut >= 0 ? match.slice(cut) : '';
     const hasScheme = SCHEME.test(base);
     const authority = base.replace(SCHEME, '').split('/')[0] ?? '';
-    const keptTail = HAS_CONTENT.test(tail) ? queryTailRemainder(tail) : tail;
+    const keptTail = PROSE_TAIL.test(tail) ? tail : queryTailRemainder(tail);
     // A plain email address: no scheme, path, port or password.
     if (!hasScheme && base === authority && EMAIL.test(base)) return base + keptTail;
     if (!authority.includes('@') && keptTail === tail) return match;
