@@ -14,6 +14,7 @@ import {
   SUPPORTED_LOCALES,
   parseStrictModelJson,
   sanitizeLinkDestination,
+  stripAddressQueries,
   type LinkTextRequest,
   type LinkTextSuccess,
 } from '@ppt-remedy/contracts';
@@ -66,12 +67,16 @@ async function describeLink(request: Request, env: Env, deps: GatewayDeps, ctx: 
   // Defence in depth: the browser already strips query/fragment; enforce it here too.
   const destination = sanitizeLinkDestination(req.destination);
   if (!destination) throw new HttpError('INVALID_REQUEST', { message: 'Only web (http/https) destinations are supported.', field: 'destination' });
+  // Same for addresses inside the free-text fields (bare-address links show the full URL).
+  const slideTitle = stripAddressQueries(req.slideTitle);
+  const contextText = stripAddressQueries(req.contextText);
+  const linkText = stripAddressQueries(req.linkText);
 
   const adapter = deps.createAdapter(config, env);
   if (!adapter.completeText) throw new HttpError('AI_UNAVAILABLE');
   const complete = adapter.completeText.bind(adapter);
-  const prompt = buildLinkPrompt({ ...req, destination });
-  const raw = await withDeadline((signal) => complete({ prompt, data: { linkText: req.linkText, destination, contextText: req.contextText }, signal }), deps);
+  const prompt = buildLinkPrompt({ ...req, slideTitle, contextText, linkText, destination });
+  const raw = await withDeadline((signal) => complete({ prompt, data: { linkText, destination, contextText }, signal }), deps);
 
   const out = parseStrictModelJson(raw);
   const suggestion = out === null ? undefined : LinkSuggestionSchema.safeParse(out);

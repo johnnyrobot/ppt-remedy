@@ -68,6 +68,20 @@ describe('POST /api/v1/describe-link', () => {
     expect(prompt).not.toContain('SECRET');
   });
 
+  it('strips query strings and fragments from linkText and contextText before the model sees them (issue #3)', async () => {
+    stubSiteverify({ success: true, hostname: 'app.example', action: 'describe_link' });
+    const { adapter, completeText } = adapterReturning('{"linkText":"Grades page","warnings":[]}');
+    const raw = 'https://lms.example.edu/grades?session=SECRET123#frag-SECRET';
+    await makeWorker({ createAdapter: () => adapter }).fetch(
+      request(body({ linkText: raw, contextText: `Grades: [[${raw}]] and www.example.org/a?k=SECRET2`, destination: 'https://lms.example.edu/grades' })),
+      makeEnv().env,
+    );
+    expect(completeText).toHaveBeenCalledOnce();
+    const input = completeText.mock.calls[0]![0];
+    expect(input.prompt.user).toContain('https://lms.example.edu/grades');
+    expect(JSON.stringify(input)).not.toMatch(/SECRET|#frag/);
+  });
+
   it.each([
     ['a URL', '{"linkText":"https://library.example.edu","warnings":[]}'],
     ['a bare domain', '{"linkText":"library.example.edu/guides","warnings":[]}'],

@@ -23,7 +23,10 @@ chose **option A: replace the address**, so the address is no longer visible on 
   Turnstile action `describe_link`). The request carries only the slide title, the
   sentence containing the link (link marked `[[…]]`), the current link text and the
   destination reduced to scheme + host + path (query strings and fragments are dropped
-  in the browser and again at the gateway). The destination is never fetched.
+  in the browser and again at the gateway). Any address inside the slide title, sentence
+  or link text, such as the visible text of a bare-address link, loses its query string
+  and fragment the same way (`stripAddressQueries`), in the browser and at the gateway.
+  This changes only the request, never the deck. The destination is never fetched.
 - **Output rules** (shared `LinkSuggestionSchema`, used by the gateway and the export
   engine): 1–120 characters, one line, not an address or domain, not generic text.
 - **Edit:** only the link's words change. The link's first run keeps its properties
