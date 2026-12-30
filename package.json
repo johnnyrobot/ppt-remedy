@@ -20,9 +20,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "fixtures": "python3 fixtures/generate.py",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.63.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "22.20.4",
