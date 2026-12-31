@@ -6,8 +6,7 @@ the repository's MIT license. Requires python-pptx (and Pillow, which it depends
 
     python3 fixtures/generate.py
 
-Expected inventories for each deck live in fixtures/expected/*.json and are asserted
-by tests/fixtures.test.ts. Regenerating must not change those expectations.
+The decks are read by tests under `packages/*/test` and `apps/web/test`.
 """
 from __future__ import annotations
 
