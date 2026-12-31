@@ -30,7 +30,7 @@ export function DescriptionEditor({ object, slide }: { object: ObjectRecord; sli
   const generateButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | undefined>();
   const [consentOpen, setConsentOpen] = useState(false);
-  const [ctxTitle, setCtxTitle] = useState(() => truncateCodePoints(stripAddressQueries(slide.title.text), LIMITS.slideTitleCodePoints));
+  const [ctxTitle, setCtxTitle] = useState(() => stripAddressQueries(truncateCodePoints(slide.title.text, LIMITS.slideTitleCodePoints)));
   const [ctxText, setCtxText] = useState(() => stripAddressQueries(defaultContext(slide, object)));
   const [omitContext, setOmitContext] = useState(false);
 
