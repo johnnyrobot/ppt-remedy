@@ -4,7 +4,7 @@
  * JSON-encoded inside a delimited block, so user-supplied text cannot contain a raw
  * newline and therefore cannot forge the closing delimiter line.
  */
-import { LIMITS, LINK_PROMPT_VERSION, LinkWarningCode, WarningCode, type DescribeMetadata, type LinkTextRequest } from '@ppt-remedy/contracts';
+import { LIMITS, LinkWarningCode, WarningCode, type DescribeMetadata, type LinkTextRequest } from '@ppt-remedy/contracts';
 
 export interface BuiltPrompt {
   system: string;
@@ -87,8 +87,6 @@ export function buildLinkPrompt(data: Pick<LinkTextRequest, 'slideTitle' | 'cont
   ].join('\n');
   return { system: LINK_TEXT_V1_SYSTEM, user };
 }
-
-export const LINK_PROMPT_VERSIONS = new Set([LINK_PROMPT_VERSION]);
 
 const TEMPLATES: Record<string, (data: PromptData) => BuiltPrompt> = {
   'alt-text-v1': altTextV1,

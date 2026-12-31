@@ -164,13 +164,3 @@ function safeDecode(s: string): string | undefined {
     return undefined;
   }
 }
-
-export function partDir(part: string): string {
-  const i = part.lastIndexOf('/');
-  return i >= 0 ? part.slice(0, i) : '';
-}
-
-export function partBase(part: string): string {
-  const i = part.lastIndexOf('/');
-  return i >= 0 ? part.slice(i + 1) : part;
-}
