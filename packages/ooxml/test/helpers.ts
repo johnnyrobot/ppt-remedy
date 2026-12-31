@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 
-export const FIXTURES = fileURLToPath(new URL('../../../fixtures/decks/', import.meta.url));
+const FIXTURES = fileURLToPath(new URL('../../../fixtures/decks/', import.meta.url));
 
 export function fixture(name: string): Uint8Array {
   return new Uint8Array(readFileSync(FIXTURES + name));

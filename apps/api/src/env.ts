@@ -31,14 +31,14 @@ export interface Env {
   RULES_VERSION?: string;
 }
 
-export type AdapterKind = 'mock' | 'workers-ai';
+type AdapterKind = 'mock' | 'workers-ai';
 
 /**
  * Cloudflare's documented Turnstile dummy secret keys
  * (https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
  * They are only acceptable when every allowed origin is a loopback origin.
  */
-export const TURNSTILE_TEST_SECRETS = new Set([
+const TURNSTILE_TEST_SECRETS = new Set([
   '1x0000000000000000000000000000000AA', // always passes
   '2x0000000000000000000000000000000AA', // always fails
   '3x0000000000000000000000000000000AA', // yields a "token already spent" error

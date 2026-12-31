@@ -5,7 +5,7 @@
  * `timeout-or-duplicate`, which we surface as CHALLENGE_INVALID before any inference.
  */
 
-export const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 /** Widget actions the browser must set when rendering the challenge, per route. */
 export const TURNSTILE_ACTION = 'describe_image';
 export const TURNSTILE_LINK_ACTION = 'describe_link';
@@ -13,7 +13,7 @@ export const TURNSTILE_LINK_ACTION = 'describe_link';
 export const TURNSTILE_TOKEN_MAX_LENGTH = 2048;
 const SITEVERIFY_TIMEOUT_MS = 10_000;
 
-export interface TurnstileRequest {
+interface TurnstileRequest {
   secret: string;
   token: string;
   /** Trusted CF-Connecting-IP, when present. */
@@ -32,7 +32,7 @@ export interface TurnstileRequest {
 }
 
 /** `invalid`: the token was rejected. `unavailable`: Siteverify could not be reached. */
-export type TurnstileOutcome = 'ok' | 'invalid' | 'unavailable';
+type TurnstileOutcome = 'ok' | 'invalid' | 'unavailable';
 
 export type TurnstileVerifier = (req: TurnstileRequest) => Promise<TurnstileOutcome>;
 
