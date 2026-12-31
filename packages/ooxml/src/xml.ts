@@ -258,10 +258,6 @@ export function allElements(doc: Document): Element[] {
 
 // ---- Namespace-aware DOM helpers ------------------------------------------------
 
-export function isEl(node: Node | null | undefined, ns: string, local: string): node is Element {
-  return !!node && node.nodeType === 1 && (node as Element).namespaceURI === ns && (node as Element).localName === local;
-}
-
 export function childElements(el: Element): Element[] {
   const out: Element[] = [];
   const kids = el.childNodes;

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { scanPackage } from '../src/index.ts';
 import { editText, fixture, mutate } from './helpers.ts';
@@ -132,5 +134,12 @@ describe('package rejections (SEC-01)', () => {
     const { manifest } = await scan(bytes);
     expect(manifest.slides).toHaveLength(11);
     expect(manifest.unsupported.some((u) => u.code === 'SLIDE_UNRESOLVED')).toBe(true);
+  });
+});
+
+describe('sample deck copy', () => {
+  it('keeps the public sample deck byte-identical to the fixture', () => {
+    const publicBytes = new Uint8Array(readFileSync(fileURLToPath(new URL('../../../apps/web/public/sample-deck.pptx', import.meta.url))));
+    expect(publicBytes).toEqual(fixture('sample-deck.pptx'));
   });
 });
