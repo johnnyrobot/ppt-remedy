@@ -14,7 +14,7 @@ processed with the tool.
 | react, react-dom | 19.3.0 | MIT | User interface |
 | scheduler | 0.28.0 | MIT | React dependency |
 
-Development-only tools (TypeScript, Vite, Vitest, Wrangler, Playwright, jsdom) are not
+Development-only tools (TypeScript, Vite, Vitest, Wrangler, Playwright) are not
 distributed with the application. Re-run a license review when dependencies change
 (release gate LICENSE-01).
 
