@@ -15,7 +15,7 @@ npm run check      # typecheck + unit/package tests + production build
 - `npm run build && npm run dev:api`: Worker with the built UI and API on http://localhost:8787.
   Copy `apps/api/.dev.vars.example` to `apps/api/.dev.vars` first. AI uses the deterministic
   mock adapter unless `AI_ADAPTER=workers-ai`.
-- `npm run fixtures`: regenerate synthetic decks (needs `python-pptx`).
+- `npm run fixtures`: regenerate synthetic decks (needs the pinned toolchain in `fixtures/requirements.txt`, e.g. `uv run --no-project --with-requirements fixtures/requirements.txt python fixtures/generate.py`).
 
 ## Rules for changes
 

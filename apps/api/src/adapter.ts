@@ -40,7 +40,7 @@ export class ModelOutputError extends Error {
 // Model allowlist. The browser can never choose the model; AI_MODEL must be listed.
 // ---------------------------------------------------------------------------
 
-export const LLAMA_32_VISION = '@cf/meta/llama-3.2-11b-vision-instruct';
+const LLAMA_32_VISION = '@cf/meta/llama-3.2-11b-vision-instruct';
 
 export interface AllowlistedModel {
   id: typeof LLAMA_32_VISION;
@@ -152,7 +152,7 @@ export function createWorkersAiAdapter(ai: Ai, model: AllowlistedModel): Provide
  * (without "www" or the top-level domain). Marked "(synthetic)" so it is never mistaken
  * for model output.
  */
-export function mockLinkText(destination: string, contextText: string): string {
+function mockLinkText(destination: string, contextText: string): string {
   const before = contextText.split('[[')[0] ?? '';
   const label = labelBeforeLink(before);
   if (label) return `${label} (synthetic)`;

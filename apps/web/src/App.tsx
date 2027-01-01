@@ -43,7 +43,7 @@ const REJECTED_EXTENSIONS: Record<string, string> = {
   pdf: 'PDF files are not supported. This tool edits PowerPoint (.pptx) presentations.',
 };
 
-export function stemOf(name: string): string {
+function stemOf(name: string): string {
   return name.replace(/\.pptx$/i, '').replace(/[\\/:*?"<>|]+/g, '_') || 'presentation';
 }
 

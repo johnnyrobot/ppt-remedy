@@ -61,7 +61,7 @@ function defaultSleep(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 /** Decide whether a successful suggestion may be applied without review. */
-export function acceptance(a: Extract<Attempt, { ok: true }>): { text: string; ai: AiInfo } | { code: string; message: string } {
+function acceptance(a: Extract<Attempt, { ok: true }>): { text: string; ai: AiInfo } | { code: string; message: string } {
   if (a.kind === 'link') {
     if (a.status === 'needs_manual_review') return { code: 'NEEDS_PERSON', message: 'The AI could not tell where this link goes; a person should write its text.' };
     return { text: a.suggestion.linkText, ai: { status: a.status, model: a.model, warnings: a.suggestion.warnings } };

@@ -6,8 +6,7 @@ the repository's MIT license. Requires python-pptx (and Pillow, which it depends
 
     python3 fixtures/generate.py
 
-Expected inventories for each deck live in fixtures/expected/*.json and are asserted
-by tests/fixtures.test.ts. Regenerating must not change those expectations.
+The decks are read by tests under `packages/*/test` and `apps/web/test`.
 """
 from __future__ import annotations
 
@@ -259,6 +258,9 @@ def main() -> None:
         builder().save(path)
         normalize_zip_times(path)
         print(f"wrote {path.relative_to(Path.cwd()) if path.is_relative_to(Path.cwd()) else path}")
+    public_sample = Path(__file__).resolve().parent.parent / "apps" / "web" / "public" / "sample-deck.pptx"
+    public_sample.write_bytes((OUT / "sample-deck.pptx").read_bytes())
+    print(f"wrote {public_sample.relative_to(Path.cwd()) if public_sample.is_relative_to(Path.cwd()) else public_sample}")
 
 
 if __name__ == "__main__":

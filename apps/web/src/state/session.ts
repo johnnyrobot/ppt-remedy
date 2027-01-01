@@ -37,7 +37,7 @@ export interface AiInfo {
 }
 
 /** Drafts and patches are keyed by target: an object key (pictures) or a link key. */
-export interface Draft {
+interface Draft {
   text: string;
   origin: 'manual' | 'ai_suggestion' | 'rule_suggestion';
   /** True once the user changes AI-drafted text. */
@@ -63,7 +63,7 @@ export function findLink(manifest: DeckManifest | undefined, targetKey: string):
   return findObject(manifest, targetObjectKey(targetKey))?.links?.find((l) => l.key === targetKey);
 }
 
-export interface ExportOutcome {
+interface ExportOutcome {
   bytes: ArrayBuffer;
   outputSha256: string;
   unchanged: boolean;
@@ -71,10 +71,10 @@ export interface ExportOutcome {
   rescan: DeckManifest;
 }
 
-export type View = 'findings' | 'changes';
+type View = 'findings' | 'changes';
 
 /** Progress and outcomes of a "Remediate All" run (ADR 0003). */
-export interface RemediationRun {
+interface RemediationRun {
   total: number;
   done: number;
   current?: string;
@@ -163,7 +163,7 @@ export function findObject(manifest: DeckManifest | undefined, objectKey: string
 }
 
 /** Findings addressed by a patch on this target. */
-export function isTargetFinding(f: Finding, targetKey: string): boolean {
+function isTargetFinding(f: Finding, targetKey: string): boolean {
   if (isLinkTarget(targetKey)) return f.ruleId === 'LINK_GENERIC_TEXT' && f.targetKey === targetKey;
   return f.objectKey === targetKey && DESCRIPTION_RULES.has(f.ruleId);
 }

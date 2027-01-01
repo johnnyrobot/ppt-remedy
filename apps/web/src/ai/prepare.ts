@@ -55,7 +55,7 @@ export async function prepareImageForAi(image: ImagePayload, background?: string
 }
 
 /** PNG colour types 4/6 carry alpha; a tRNS chunk adds transparency to others. */
-export function pngMayHaveAlpha(bytes: Uint8Array): boolean {
+function pngMayHaveAlpha(bytes: Uint8Array): boolean {
   const colorType = bytes[25];
   if (colorType === 4 || colorType === 6) return true;
   // Scan chunk headers (bounded) for tRNS before IDAT.

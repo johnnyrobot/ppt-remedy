@@ -10,11 +10,11 @@ processed with the tool.
 |---|---|---|---|
 | fflate | 0.8.3 | MIT | ZIP inflate/deflate in the browser engine |
 | @xmldom/xmldom | 0.9.12 | MIT | Namespace-aware XML parsing in a Web Worker |
-| zod | 4.6.5 | MIT | Shared runtime schemas (browser and gateway) |
+| zod | 4.6.7 | MIT | Shared runtime schemas (browser and gateway) |
 | react, react-dom | 19.3.0 | MIT | User interface |
 | scheduler | 0.28.0 | MIT | React dependency |
 
-Development-only tools (TypeScript, Vite, Vitest, Wrangler, Playwright, jsdom) are not
+Development-only tools (TypeScript, Vite, Vitest, Wrangler, Playwright) are not
 distributed with the application. Re-run a license review when dependencies change
 (release gate LICENSE-01).
 

@@ -50,5 +50,3 @@ export const LIMITS = {
   modelMaxOutputTokens: 256,
   modelTemperature: 0.2,
 } as const;
-
-export type Limits = typeof LIMITS;

@@ -331,7 +331,6 @@ export function validateEntryName(name: string): void {
   if (name.includes('\\')) throw unsafe('backslash');
   if (name.startsWith('/')) throw unsafe('absolute path');
   if (/^[a-zA-Z]:/.test(name)) throw unsafe('drive letter');
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(name)) throw unsafe('control character');
   const segments = name.endsWith('/') ? name.slice(0, -1).split('/') : name.split('/');
   for (const s of segments) {

@@ -8,7 +8,6 @@ export function codePointLength(value: string): number {
 }
 
 /** Characters forbidden in XML 1.0 content, plus lone surrogates. */
-// eslint-disable-next-line no-control-regex
 const XML_FORBIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
 export function hasForbiddenXmlChars(value: string): boolean {

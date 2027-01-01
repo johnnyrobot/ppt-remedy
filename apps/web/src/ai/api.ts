@@ -31,8 +31,8 @@ export async function fetchCapabilities(signal?: AbortSignal): Promise<Capabilit
   }
 }
 
-export type FailureCode = ApiErrorCode | 'NETWORK_ERROR' | 'CLIENT_TIMEOUT' | 'CANCELLED' | 'BAD_RESPONSE';
-export type Failure = { ok: false; code: FailureCode; message: string; retryable: boolean; retryAfterSeconds?: number };
+type FailureCode = ApiErrorCode | 'NETWORK_ERROR' | 'CLIENT_TIMEOUT' | 'CANCELLED' | 'BAD_RESPONSE';
+type Failure = { ok: false; code: FailureCode; message: string; retryable: boolean; retryAfterSeconds?: number };
 export type DescribeResult = { ok: true; data: DescribeSuccess } | Failure;
 export type LinkResult = { ok: true; data: LinkTextSuccess } | Failure;
 
@@ -166,7 +166,7 @@ async function send<T extends { requestId: string }>(
   };
 }
 
-export function friendlyMessage(code: string, fallback: string): string {
+function friendlyMessage(code: string, fallback: string): string {
   const map: Record<string, string> = {
     AI_QUOTA_EXHAUSTED: 'AI suggestions are unavailable for today (the free daily allowance is used up). Manual editing and export still work.',
     AI_DISABLED: 'AI suggestions are turned off on this server. Manual editing and export still work.',
